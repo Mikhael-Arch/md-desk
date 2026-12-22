@@ -32,7 +32,7 @@
     "embedded-postgres": "17.12.0-beta.19",
     "node-ical": "0.27.7",
     "pg": "8.23.1",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "overrides": {
