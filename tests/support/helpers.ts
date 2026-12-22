@@ -1,5 +1,6 @@
 import { expect, inject, vi } from "vitest";
 import pg from "pg";
+import { dbNow } from "./setup";
 
 type Req = { cookies: Map<string, string>; headers: Record<string, string> };
 const g = globalThis as unknown as { __req: Req; __pushes: { endpoint: string; payload: Record<string, string> }[]; __pushFail: Set<string> };
@@ -15,8 +16,13 @@ function getPool(database = "mddesk_test") {
 
 /** Run SQL directly on the test database (as the database owner), for setting up and checking. */
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  const r = await getPool().query(text, params);
-  return r.rows as T[];
+  const c = await getPool().connect();
+  try {
+    await c.query(`select set_config('testclock.at', $1, false)`, [dbNow()]); // now() = the test's clock
+    return (await c.query(text, params)).rows as T[];
+  } finally {
+    c.release();
+  }
 }
 export const one = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) => (await sql<T>(text, params))[0];
 
@@ -47,7 +53,7 @@ export function fd(obj: Record<string, string | number | boolean | null | undefi
   return f;
 }
 
-/** Freeze "now" (only the clock; timers keep running). Give a UTC instant, e.g. "2026-12-19T23:30:00Z" = 00:30 Lagos. */
+/** Move the fixed clock (it starts every test at TEST_START; timers keep running). Give a UTC instant, e.g. "2026-12-19T23:30:00Z" = 00:30 Lagos. */
 export function at(isoUtc: string) {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(isoUtc) });
 }

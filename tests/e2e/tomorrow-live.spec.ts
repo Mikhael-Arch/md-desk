@@ -2,7 +2,7 @@
 // Live updates go through a local stand-in for Supabase Realtime (tests/support/fake-realtime.mjs).
 import { randomBytes, scryptSync } from "crypto";
 import type { Page } from "@playwright/test";
-import { test, expect, resetDb, makeBrief, makeItem, sql, signIn, otherPhone, todayLocal, addDays, PASS, fault } from "./fixtures";
+import { test, expect, resetDb, makeBrief, makeItem, newPhone, now, sql, signIn, otherPhone, todayLocal, addDays, PASS, fault } from "./fixtures";
 
 test.beforeEach(async () => {
   await resetDb();
@@ -110,7 +110,7 @@ test("the co-EA adds to tomorrow (labelled), and can't schedule or send", async 
 
 test("greeting: the phone's own time, no flicker, and it changes by itself at noon", async ({ browser, errors }, info) => {
   // The MD is in Dubai: 11:59:50 there is 07:59:50 UTC.
-  const ctx = await browser.newContext({ ...info.project.use, timezoneId: "Asia/Dubai" });
+  const ctx = await newPhone(browser, { ...info.project.use, timezoneId: "Asia/Dubai" });
   const md = await ctx.newPage();
   const errs: string[] = [];
   md.on("console", (m) => m.type() === "error" && errs.push(m.text()));
@@ -179,7 +179,7 @@ test("live: offline bar, refresh on reconnect and on return, paused in the backg
   const today = todayLocal();
   const b = await makeBrief(today, true);
   await makeItem(b, { kind: "fyi", title: "First" });
-  await page.clock.install();
+  await page.clock.install({ time: now() });
   await signIn(page, PASS.ea);
   await expect.poll(() => live(page)).toBe("open");
 

@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { test, expect, resetDb, makeBrief, makeItem, makeTask, sql, signIn, todayLocal, PASS, fault } from "./fixtures";
+import { test, expect, resetDb, makeBrief, makeItem, makeTask, newPhone, sql, signIn, todayLocal, PASS, fault } from "./fixtures";
 
 test.skip(!process.env.SPEED, "speed measurements run only with SPEED=1");
 test.describe.configure({ timeout: 300_000 });
@@ -71,7 +71,7 @@ test("measure", async ({ page }) => {
     await page.waitForLoadState("networkidle");
     trips[p] = (await dbRequests()) - r0;
   }
-  const ea = await page.context().browser()!.newContext(test.info().project.use);
+  const ea = await newPhone(page.context().browser()!, test.info().project.use);
   const eaPage = await ea.newPage();
   await signIn(eaPage, PASS.ea);
   for (const p of ["/ea", "/ea/followups", "/ea/decisions"]) {
@@ -111,7 +111,7 @@ test("measure", async ({ page }) => {
   // 3. MD screen: time until the plan is on screen, first visit (nothing cached) and repeat visit, per network.
   const content: Record<string, number> = {};
   for (const net of ["fast-3g", "slow-3g"] as Net[]) {
-    const ctx = await page.context().browser()!.newContext(test.info().project.use);
+    const ctx = await newPhone(page.context().browser()!, test.info().project.use);
     const p = await ctx.newPage();
     await signIn(p, PASS.boss);
     await p.goto("about:blank");

@@ -2,7 +2,7 @@
 // paragraph on a narrow phone: no word squeezed to one character per line. And the last thing on every screen
 // must scroll clear of the bottom tab bar.
 import type { Page } from "@playwright/test";
-import { test, expect, resetDb, signIn, otherPhone, PASS } from "./fixtures";
+import { test, expect, resetDb, newPhone, signIn, otherPhone, PASS } from "./fixtures";
 import { seed, EA_SCREENS, MD_SCREENS } from "./screens";
 
 test.beforeEach(resetDb);
@@ -114,7 +114,7 @@ test("icon rows wrap as paragraphs on empty screens", async ({ page, browser }, 
 test("the iPhone notifications hint and the offline bar wrap as paragraphs", async ({ browser }, info) => {
   await seed();
   // An iPhone in Safari (not yet added to the Home Screen) has no web push: the app shows the Add to Home Screen hint.
-  const ctx = await browser.newContext({
+  const ctx = await newPhone(browser, {
     ...info.project.use,
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
   });

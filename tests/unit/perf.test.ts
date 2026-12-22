@@ -63,8 +63,8 @@ describe("a year of data", () => {
 
   it("the busy queries use indexes", async () => {
     const plans: [string, string][] = [
-      ["open follow-ups by due date", `select * from tasks where status <> 'done' and due_date <= current_date order by due_date limit 50`],
-      ["sent briefs, newest first", `select * from briefs where sent_at is not null and brief_date < current_date order by brief_date desc limit 31`],
+      ["open follow-ups by due date", `select * from tasks where status <> 'done' and due_date <= now()::date order by due_date limit 50`],
+      ["sent briefs, newest first", `select * from briefs where sent_at is not null and brief_date < now()::date order by brief_date desc limit 31`],
       ["items of a brief", `select * from brief_items where brief_id = (select id from briefs limit 1)`],
       ["follow-ups closed in a window", `select * from tasks where status = 'done' and done_at >= now() - interval '30 days'`],
     ];

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createECDH, randomBytes } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
-import { addDays, expect, makeBrief, makeItem, makeTask, PASS, resetDb, signIn, sql, test, todayLocal } from "./fixtures";
+import { addDays, expect, makeBrief, makeItem, makeTask, now as testNow, PASS, resetDb, signIn, sql, test, todayLocal } from "./fixtures";
 
 test.beforeEach(resetDb);
 
@@ -257,7 +257,7 @@ test("different fields changed by two people: both changes are kept", async ({ p
 
 test("the MD's answer wins over the EA clearing it offline", async ({ page, context }) => {
   const b = await makeBrief(todayLocal(), true);
-  const item = await makeItem(b, { kind: "decision", title: "New menu", response: "discuss", responded_at: new Date().toISOString() });
+  const item = await makeItem(b, { kind: "decision", title: "New menu", response: "discuss", responded_at: testNow().toISOString() });
   await signIn(page, PASS.ea);
   await ready(page, ["/ea"]);
   await goOffline(context, page);
@@ -289,11 +289,8 @@ test("edited offline but deleted meanwhile: says so and offers to re-create it",
 });
 
 test("Remind MD: 'Will send when you're back online'; late asks first; after the meeting ended it isn't sent", async ({ page, context }) => {
-  const now = new Date();
+  const now = testNow();
   const lagosHm = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
-  const [h, m] = lagosHm(now).split(":").map(Number);
-  // The meetings are 90 minutes before to 90 minutes after now, all on today's date.
-  test.skip(h * 60 + m < 90 || h * 60 + m > 22 * 60 + 30, "Too close to Lagos midnight for meetings 90 minutes either side of now");
   const b = await makeBrief(todayLocal(), true);
   const soon = await makeItem(b, { kind: "meeting", title: "Landlord", start_time: lagosHm(new Date(now.getTime() + 60 * 60_000)), duration_min: 30 });
   await mdPhone();
@@ -394,4 +391,41 @@ test("a new version deployed while offline: 'New version available: Refresh' onc
   await page.waitForLoadState("load");
   await expect(page).toHaveURL(/\/ea\/followups/);
   await context.unroute("**/api/state");
+});
+
+test("losing the connection while the screen refreshes in the background keeps the screen (no reload), so a tap isn't lost", async ({ page, context }) => {
+  const b = await makeBrief(todayLocal(), true);
+  await makeItem(b, { kind: "decision", title: "Buy a van" });
+  await makeItem(b, { kind: "decision", title: "Open on Sunday" });
+  await signIn(page, PASS.boss);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => ((window as unknown as { __samePage: boolean }).__samePage = true));
+  // A slow server: the refresh after a saved answer is still on its way when the signal goes.
+  let held = 0;
+  await page.route("**/boss**", async (route) => {
+    if (route.request().headers()["rsc"] === "1") {
+      held++;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    await route.continue().catch(() => {});
+  });
+  const first = page.locator(".sec-decision .item").filter({ hasText: "Buy a van" });
+  await first.getByRole("button", { name: "Approve" }).click();
+  await expect(first).toHaveAttribute("data-sync", "done", { timeout: 5000 });
+  await context.setOffline(true);
+  await page.waitForTimeout(300); // the held refresh fails now
+  expect(held).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage ?? false)).toBe(true); // not reloaded
+  const second = page.locator(".sec-decision .item").filter({ hasText: "Open on Sunday" });
+  await second.getByRole("button", { name: "Approve" }).click();
+  await expect(second.getByText("Approved", { exact: true })).toBeVisible({ timeout: 2000 });
+  await expect(second).toHaveAttribute("data-sync", "waiting");
+  await page.unroute("**/boss**");
+
+  // Back online: the answer is sent and the screen refreshes again (Next's router isn't left stuck).
+  await makeItem(b, { kind: "fyi", title: "Added while offline" });
+  await context.setOffline(false);
+  await expect.poll(async () => (await sql(`select response from brief_items where title = 'Open on Sunday'`))[0], { timeout: 20_000 }).toEqual({ response: "approve" });
+  await expect(page.getByText("Added while offline")).toBeVisible({ timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage ?? false)).toBe(true);
 });

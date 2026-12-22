@@ -16,6 +16,8 @@ python -I whisper-helper/tests/test_helper.py   # voice-note helper
 
 The tests never touch a real Supabase project. They start a throw-away Postgres on your computer (in `.testdb/`), load `supabase/schema.sql`, and put a small stand-in for Supabase's API in front of it. The browser tests build the app into `.next-e2e/` and run it with fake settings.
 
+Tests never use the real date or time: they start at `TEST_START` (`tests/support/clock.mjs`), in the app, the browser and the test database. In a unit test, move the clock with `at(...)`; in a browser test, use `now()`, `todayLocal()` and `newPhone()` from `tests/e2e/fixtures.ts`.
+
 Before opening a pull request, `npm run build`, `npm test` and `npm run test:e2e` must pass, with no build warnings.
 
 ## Code style

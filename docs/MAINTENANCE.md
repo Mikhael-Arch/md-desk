@@ -85,7 +85,7 @@ They depend on the every-minute check in Supabase (docs/SETUP.md, step 6). **Mor
 3. **More › System status** should say "Database setup: Up to date".
 4. Phones show **New version available: Refresh**; tapping it is safe (waiting changes are kept).
 
-**Developers upgrading Next.js:** `npm install` runs `scripts/fix-react-hydration.mjs`, which adds a small React fix (a screen could be redrawn with React error #418 when its code arrived late). Newer React includes this fix. If the script prints "0 file(s) fixed" after an upgrade, delete the script, its `postinstall` line in `package.json` and `tests/unit/react-fix.test.ts`.
+**Developers upgrading Next.js:** `npm install` runs `scripts/fix-react-hydration.mjs`, which adds a small React fix (a screen could be redrawn with React error #418 when its code arrived late). Newer React includes this fix. If the script prints "0 file(s) fixed" after an upgrade, delete the script, its `postinstall` line in `package.json` and `tests/unit/react-fix.test.ts`. It also runs `scripts/fix-next-offline-refresh.mjs`: without it, losing the connection during a background refresh reloads the whole page, and a tap made at that moment is lost. If that script says it couldn't find the place to fix, `tests/unit/next-fix.test.ts` fails too: check whether the newer Next.js still reloads (the "losing the connection" test in `tests/e2e/offline.spec.ts`).
 
 ---
 

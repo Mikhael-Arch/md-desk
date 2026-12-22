@@ -2,7 +2,7 @@
 // throw-away database, no settings-file passcodes and a SETUP_TOKEN, like a new copy of the app on its first day.
 // (The main test server has EA_PASSCODE set, so it behaves like an existing site: /setup is a 404 there.)
 import { spawn, type ChildProcess } from "node:child_process";
-import { test, expect, signIn, PASS, resetDb } from "./fixtures";
+import { test, expect, newPhone, signIn, PASS, resetDb } from "./fixtures";
 
 const BASE = "http://127.0.0.1:3101";
 const KEY = "e2e-setup-key-0123456789abcdefghijklmnopq"; // gitleaks:allow (fake test value; same as setup-server.mjs)
@@ -109,7 +109,7 @@ test("a new site: every page goes to /setup, APIs refuse, and the owner sets it 
   await expect(page.getByText(/setup key/i)).toHaveCount(0);
 
   // Forgot passcode: on a second phone, the recovery code sets a new passcode and shows a new code.
-  const other = await page.context().browser()!.newContext(test.info().project.use);
+  const other = await newPhone(page.context().browser()!, test.info().project.use);
   const phone = await other.newPage();
   await phone.goto(`${BASE}/login`);
   await phone.getByRole("link", { name: "Forgot passcode?" }).click();

@@ -27,6 +27,30 @@ grant usage on schema public to anon, authenticated, service_role;
 create extension if not exists pgcrypto;
 `;
 
+// The test clock. In the test databases, now() is testclock.now(): a fixed moment given by the test ("testclock.at",
+// unit tests), or the real time moved by a fixed amount ("testclock.shift", browser tests; see clock.mjs). So the
+// database, the app and the test always agree on the time, whenever and wherever the tests run.
+// "public" comes first in the search path so that schema.sql still creates its tables there.
+const CLOCK_SEARCH_PATH = "public, testclock, pg_catalog";
+const CLOCK_SQL = `
+create schema testclock;
+grant usage on schema testclock to public;
+create function testclock.now() returns timestamptz language sql stable as $$
+  select coalesce(
+    nullif(pg_catalog.current_setting('testclock.at', true), '')::timestamptz,
+    pg_catalog.now() + coalesce(nullif(pg_catalog.current_setting('testclock.shift', true), ''), '0')::interval)
+$$;
+`;
+// current_date is a keyword, so it can't be replaced the same way: change the column defaults that use it.
+const CLOCK_DEFAULTS_SQL = `
+do $$ declare c record; begin
+  for c in select table_name, column_name from information_schema.columns
+           where table_schema = 'public' and column_default ilike '%current_date%' loop
+    execute format('alter table public.%I alter column %I set default (testclock.now())::date', c.table_name, c.column_name);
+  end loop;
+end $$;
+`;
+
 export function schemaSql() {
   return fs.readFileSync(path.join(ROOT, "supabase/schema.sql"), "utf8");
 }
@@ -76,9 +100,9 @@ export async function claimTestDb({ dir, ports }) {
 
 /**
  * Start Postgres + the REST layer.
- * @param {{ name: string, pgPort: number, httpPort: number, databases?: string[] }} opts
+ * @param {{ name: string, pgPort: number, httpPort: number, databases?: string[], clockShiftMs?: number }} opts
  */
-export async function startTestDb({ name, pgPort, httpPort, databases = ["mddesk_test"], quiet = true }) {
+export async function startTestDb({ name, pgPort, httpPort, databases = ["mddesk_test"], quiet = true, clockShiftMs = 0 }) {
   const dir = path.join(ROOT, ".testdb", `pg-${name}`);
   const fresh = !fs.existsSync(path.join(dir, "PG_VERSION"));
   await claimTestDb({ dir, ports: [pgPort, httpPort] });
@@ -102,15 +126,19 @@ export async function startTestDb({ name, pgPort, httpPort, databases = ["mddesk
     await admin.query(`drop database if exists ${db} with (force)`);
     await admin.query(`create database ${db}`);
   }
+  const main = databases[0];
+  await admin.query(`alter database ${main} set search_path = ${CLOCK_SEARCH_PATH}`);
+  await admin.query(`alter database ${main} set testclock.shift = '${Number(clockShiftMs)} milliseconds'`);
   await admin.end();
 
   const connFor = (database) => ({ host: "127.0.0.1", port: pgPort, user: "postgres", password: PG_PASSWORD, database });
-  const main = databases[0];
   const setup = new pg.Client(connFor(main));
   await setup.connect();
+  await setup.query(CLOCK_SQL);
   await setup.query(DB_SETUP_SQL);
   await setup.query(schemaSql());
   await setup.query(schemaSql()); // second run must succeed too (safe to re-run)
+  await setup.query(CLOCK_DEFAULTS_SQL);
   await setup.end();
 
   const pool = new pg.Pool({ ...connFor(main), max: 20 });

@@ -1,5 +1,6 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import pg from "pg";
+import { clockScript, clockShiftMs } from "../support/clock.mjs";
 
 // The browser tests' own throw-away database (see tests/e2e/server.mjs). Never the real Supabase.
 export const pool = new pg.Pool({ host: "127.0.0.1", port: 54393, user: "postgres", password: "test-only-password", database: "mddesk_test", max: 4 });
@@ -29,7 +30,16 @@ export async function fault(mode: "ok" | "down" | "paused", delayMs = 0) {
   await fetch("http://127.0.0.1:54394/__test/fault", { method: "POST", body: JSON.stringify({ mode, delayMs }) });
 }
 
-export const todayLocal = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(d);
+/** The time on the browser tests' clock (tests/support/clock.mjs): use this, never the real new Date(). */
+export const now = () => new Date(Date.now() + clockShiftMs());
+/** A new, separate phone on that clock: use this, never browser.newContext(). */
+export async function newPhone(browser: Browser, opts: BrowserContextOptions = {}) {
+  const ctx = await browser.newContext(opts);
+  await ctx.addInitScript(clockScript(clockShiftMs()));
+  return ctx;
+}
+
+export const todayLocal = (d = now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(d);
 export const addDays = (iso: string, n: number) => {
   const d = new Date(iso + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -47,7 +57,7 @@ export async function signIn(page: Page, passcode: string) {
 
 /** A second, separate phone (its own cookies), signed in with this passcode. */
 export async function otherPhone(browser: Browser, opts: BrowserContextOptions, passcode: string) {
-  const ctx = await browser.newContext(opts);
+  const ctx = await newPhone(browser, opts);
   const page = await ctx.newPage();
   await signIn(page, passcode);
   return page;
@@ -84,6 +94,10 @@ export async function makeTask(f: Record<string, unknown>) {
 
 /** Every test collects browser errors; a clean run has none. */
 export const test = base.extend<{ errors: string[] }>({
+  context: async ({ context }, use) => {
+    await context.addInitScript(clockScript(clockShiftMs()));
+    await use(context);
+  },
   errors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));

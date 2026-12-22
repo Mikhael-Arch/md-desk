@@ -1,4 +1,6 @@
-import { dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Which build this is: the phone compares it with the server's to offer "New version available: Refresh",
@@ -54,6 +56,17 @@ function securityHeaders() {
   ];
 }
 
+/**
+ * The fixes "postinstall" makes inside node_modules (scripts/fix-*.mjs). The build cache treats node_modules as
+ * unchanged while package versions stay the same, so a cache from before a fix (on this laptop, or the one Vercel
+ * keeps between deployments) would still ship the unfixed code. Changing a fix script starts a fresh cache.
+ */
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const PATCHES = createHash("sha256")
+  .update(["scripts/fix-react-hydration.mjs", "scripts/fix-next-offline-refresh.mjs"].map((f) => readFileSync(join(ROOT, f), "utf8")).join("\0"))
+  .digest("hex")
+  .slice(0, 12);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: { NEXT_PUBLIC_MD_BUILD: BUILD },
@@ -62,6 +75,10 @@ const nextConfig = {
   // Pin the project folder (a stray package-lock.json in the home folder confuses Next.js otherwise).
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
   poweredByHeader: false,
+  webpack(config) {
+    if (config.cache && typeof config.cache === "object") config.cache.version = `${config.cache.version || ""}|md-patches:${PATCHES}`;
+    return config;
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders() },

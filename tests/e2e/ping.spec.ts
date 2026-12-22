@@ -1,5 +1,5 @@
 import { createECDH, randomBytes, scryptSync } from "crypto";
-import { test, expect, resetDb, makeBrief, makeItem, sql, signIn, otherPhone, todayLocal, PASS } from "./fixtures";
+import { test, expect, resetDb, makeBrief, makeItem, now, sql, signIn, otherPhone, todayLocal, PASS } from "./fixtures";
 
 // The whole "Remind MD" flow on phone-sized screens: an EA pings › the MD opens it › Change time › +30 ›
 // both EAs see the new time › reminders are scheduled. Notifications go to a local stand-in push service
@@ -36,11 +36,9 @@ test.beforeEach(async () => {
 });
 
 test("EA pings › MD opens › Change time › +30 › both EAs see it › reminders are set", async ({ page, browser, errors }, info) => {
-  const lagos = new Date(Date.now() + 3600_000);
+  const lagos = new Date(now().getTime() + 3600_000);
   const nowMin = lagos.getUTCHours() * 60 + lagos.getUTCMinutes();
-  test.skip(nowMin > 23 * 60 + 15, "Too close to Lagos midnight for a +30 move within the same day");
-  // A meeting in about an hour (or, late in the evening, one that started 10 minutes ago).
-  const startMin = nowMin < 22 * 60 ? Math.ceil((nowMin + 60) / 5) * 5 : Math.floor((nowMin - 10) / 5) * 5;
+  const startMin = Math.ceil((nowMin + 60) / 5) * 5; // a meeting in about an hour
   const start = `${String(Math.floor(startMin / 60)).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}`;
 
   const member = (await sql<{ id: string }>(`insert into team_members (name, role, passcode_hash) values ('Chris Okafor', 'co_ea', $1) returning id`, [hash(CO_PASS)]))[0].id;

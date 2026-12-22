@@ -6,12 +6,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import webpush from "web-push";
 import { startTestDb } from "../support/testdb.mjs";
+import { clockShiftMs } from "../support/clock.mjs";
+import { appClock } from "./app-clock.mjs";
 import { startPushSink } from "./push-sink.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const E2E = { pgPort: 54393, httpPort: 54394, appPort: 3100 };
 
-const db = await startTestDb({ name: "e2e", pgPort: E2E.pgPort, httpPort: E2E.httpPort });
+const db = await startTestDb({ name: "e2e", pgPort: E2E.pgPort, httpPort: E2E.httpPort, clockShiftMs: clockShiftMs() });
 // A local stand-in for the phone push services, trusted only by this test app (tests/e2e/push-sink.mjs).
 const sink = startPushSink(path.join(ROOT, ".testdb", "push-sink"));
 const vapid = webpush.generateVAPIDKeys();
@@ -78,7 +80,7 @@ if (process.env.E2E_SKIP_BUILD !== "1") {
   if (nextEnvBefore !== null) fs.writeFileSync(nextEnv, nextEnvBefore.replace("./.next-e2e/types/", "./.next/types/"));
   if (b.status !== 0) process.exit(b.status ?? 1);
 }
-const app = spawn("npx", ["next", "start", "-p", String(E2E.appPort), "-H", "127.0.0.1"], { cwd: ROOT, env, stdio: "inherit" });
+const app = spawn("npx", ["next", "start", "-p", String(E2E.appPort), "-H", "127.0.0.1"], { cwd: ROOT, env: { ...env, ...appClock() }, stdio: "inherit" });
 const stop = async () => {
   app.kill("SIGTERM");
   sink.stop();

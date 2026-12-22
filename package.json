@@ -8,7 +8,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "postinstall": "node scripts/fix-react-hydration.mjs",
+    "postinstall": "node scripts/fix-react-hydration.mjs && node scripts/fix-next-offline-refresh.mjs",
     "vapid": "web-push generate-vapid-keys",
     "test": "vitest run",
     "test:watch": "vitest",

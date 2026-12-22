@@ -6,11 +6,13 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startTestDb } from "../support/testdb.mjs";
+import { clockShiftMs } from "../support/clock.mjs";
+import { appClock } from "./app-clock.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const SETUP_E2E = { pgPort: 54397, httpPort: 54398, appPort: 3101, key: "e2e-setup-key-0123456789abcdefghijklmnopq" }; // gitleaks:allow (fake test value)
 
-const db = await startTestDb({ name: "e2e-setup", pgPort: SETUP_E2E.pgPort, httpPort: SETUP_E2E.httpPort, quiet: !process.env.SETUP_E2E_LOG });
+const db = await startTestDb({ name: "e2e-setup", pgPort: SETUP_E2E.pgPort, httpPort: SETUP_E2E.httpPort, clockShiftMs: clockShiftMs(), quiet: !process.env.SETUP_E2E_LOG });
 
 const env = { ...process.env };
 const local = path.join(ROOT, ".env.local");
@@ -37,7 +39,7 @@ Object.assign(env, {
 });
 if (!env.SUPABASE_URL.startsWith("http://127.0.0.1:")) throw new Error("Refusing to run browser tests against a non-test database");
 
-const app = spawn("npx", ["next", "start", "-p", String(SETUP_E2E.appPort), "-H", "127.0.0.1"], { cwd: ROOT, env, stdio: process.env.SETUP_E2E_LOG ? "inherit" : "ignore" });
+const app = spawn("npx", ["next", "start", "-p", String(SETUP_E2E.appPort), "-H", "127.0.0.1"], { cwd: ROOT, env: { ...env, ...appClock() }, stdio: process.env.SETUP_E2E_LOG ? "inherit" : "ignore" });
 const stop = async () => {
   app.kill("SIGTERM");
   await db.stop().catch(() => {});

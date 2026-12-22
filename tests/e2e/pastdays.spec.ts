@@ -1,4 +1,4 @@
-import { test, expect, resetDb, makeBrief, makeItem, makeTask, sql, signIn, todayLocal, addDays, PASS } from "./fixtures";
+import { test, expect, resetDb, makeBrief, makeItem, makeTask, now, sql, signIn, todayLocal, addDays, PASS } from "./fixtures";
 
 test.beforeEach(resetDb);
 
@@ -6,8 +6,8 @@ test("the MD can look back at past days, read-only, with nothing EA-only", async
   const today = todayLocal();
   const y = addDays(today, -1);
   const b = await makeBrief(y, true, "Note for Sir");
-  await makeItem(b, { title: "Buy new freezer", response: "approve", responded_at: new Date().toISOString() });
-  await makeItem(b, { title: "Hire chef", response: "discuss", response_note: "After prayers", responded_at: new Date().toISOString() });
+  await makeItem(b, { title: "Buy new freezer", response: "approve", responded_at: now().toISOString() });
+  await makeItem(b, { title: "Hire chef", response: "discuss", response_note: "After prayers", responded_at: now().toISOString() });
   await makeItem(b, { title: "Board meeting", kind: "meeting", time_label: "10:00" });
   await makeItem(b, { title: "Sales up", kind: "fyi" });
   const draft = await makeBrief(addDays(today, -2), false);
@@ -51,7 +51,7 @@ test("the MD can look back at past days, read-only, with nothing EA-only", async
 test("the EA's History opens the same day view", async ({ page, errors }) => {
   const y = addDays(todayLocal(), -1);
   const b = await makeBrief(y, true);
-  await makeItem(b, { title: "Shared item", response: "approve", responded_at: new Date().toISOString() });
+  await makeItem(b, { title: "Shared item", response: "approve", responded_at: now().toISOString() });
   await signIn(page, PASS.ea);
   await page.goto("/ea/history");
   await page.waitForLoadState("networkidle"); // a tap while the page is still starting up can be ignored (seen once in 3 runs)

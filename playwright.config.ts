@@ -1,4 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_START } from "./tests/support/clock.mjs";
+
+// The browser tests' clock starts at TEST_START, whenever they run. Worked out once: this file is loaded again in
+// every worker, which inherits the value, as do the app servers and their databases.
+process.env.MD_TEST_CLOCK_SHIFT_MS ??= String(Date.parse(TEST_START) - Date.now());
 
 // Browser tests on an iPhone-sized and an Android-sized screen, against a throw-away database.
 // Both use Chromium (the only test browser installed); real Safari is covered by the phone checklist.

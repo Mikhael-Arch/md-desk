@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { test, expect, resetDb, signIn, otherPhone, PASS } from "./fixtures";
+import { test, expect, resetDb, newPhone, signIn, otherPhone, PASS } from "./fixtures";
 import { seed, EA_SCREENS, MD_SCREENS } from "./screens";
 
 test.beforeEach(resetDb);
@@ -83,7 +83,7 @@ test("screenshots of every screen (SCREENS=1)", async ({ page, browser }, info) 
   const { today, y, meeting } = await seed();
   await signIn(page, PASS.ea);
   const md = await otherPhone(browser, info.project.use, PASS.boss);
-  const login = await (await browser.newContext(info.project.use)).newPage();
+  const login = await (await newPhone(browser, info.project.use)).newPage();
 
   // Whole screens are taken full length with the tab bar moved to the end (a fixed bar would land mid-page);
   // sheets are taken as the phone shows them.

@@ -324,14 +324,14 @@ describe("Round D: Supabase down or paused, push failures, cron twice", () => {
   it("when the database is down, actions fail with a plain message (no secrets) instead of hanging", async () => {
     await signIn("master-ea-pass");
     await fault("down");
-    const t0 = Date.now();
+    const t0 = performance.now(); // real time: the test clock stands still
     const err = await eaActions.addTask(fd({ title: "x" })).then(
       () => null,
       (e: Error) => e
     );
     await fault("ok");
     expect(err).toBeTruthy();
-    expect(Date.now() - t0).toBeLessThan(25_000);
+    expect(performance.now() - t0).toBeLessThan(25_000);
     expect(String(err)).not.toContain(process.env.SUPABASE_SERVICE_ROLE_KEY!);
   }, 40_000);
 

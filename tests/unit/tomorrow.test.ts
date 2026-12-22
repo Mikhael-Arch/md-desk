@@ -461,8 +461,7 @@ describe("Live updates: a signal with no data, on a secret channel", () => {
     await ea.addTask(fd({ title: "Call bank" }));
     const task = (await one<{ id: string }>(`select id from tasks`))!.id;
     await ea.setTaskStatus(fd({ id: task, status: "done" }));
-    await new Promise((r) => setTimeout(r, 50)); // signals go out after the response
-    expect(sent.length).toBeGreaterThanOrEqual(5);
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThanOrEqual(5)); // signals go out after the response
     for (const s of sent) expect(JSON.stringify(s.body)).not.toMatch(/"X"|Call bank|approve/);
   });
 

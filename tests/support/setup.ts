@@ -1,7 +1,8 @@
 // Runs before every unit-test file. Points the app at the throw-away test database (never the real
 // Supabase) and swaps the Next.js request helpers (cookies, headers, redirect) for simple test versions,
 // so server actions and API routes can be called directly, exactly as a phone would trigger them.
-import { afterEach, beforeEach, inject, vi } from "vitest";
+import { beforeEach, inject, vi } from "vitest";
+import { TEST_START } from "./clock.mjs";
 
 const t = inject("testdb");
 process.env.SUPABASE_URL = t.url;
@@ -16,6 +17,26 @@ process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = "test-vapid-public";
 process.env.VAPID_PRIVATE_KEY = "test-vapid-private";
 process.env.VAPID_SUBJECT = "mailto:test@example.com";
 delete process.env.REMINDER_SKIP_DAYS;
+
+// A fixed clock for every test (never the real time): TEST_START, unless the test picks its own moment with at().
+// Only the clock is fixed; timers keep running. The database follows it: each request to the stand-in REST layer,
+// and each sql() in helpers.ts, carries the test's time. Each one is a microsecond later than the last, so rows
+// still have an order.
+const startClock = () => vi.useFakeTimers({ toFake: ["Date"], now: new Date(TEST_START) });
+startClock();
+let tick = 0;
+export function dbNow(): string {
+  tick = Math.min(tick + 1, 999);
+  return new Date().toISOString().replace("Z", `${String(tick).padStart(3, "0")}Z`);
+}
+const plainFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  const to = input instanceof Request ? input.url : String(input);
+  if (!to.startsWith(`${t.url}/rest/`)) return plainFetch(input, init);
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  headers.set("x-test-now", dbNow());
+  return plainFetch(input, { ...init, headers });
+};
 
 type Req = { cookies: Map<string, string>; headers: Record<string, string> };
 const g = globalThis as unknown as {
@@ -80,13 +101,11 @@ vi.mock("web-push", () => ({
 }));
 
 beforeEach(() => {
+  startClock();
+  tick = 0;
   g.__req.cookies.clear();
   g.__req.headers = { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1", "x-forwarded-for": "10.0.0.1" };
   g.__pushes.length = 0;
   g.__pushFail.clear();
   g.__pushError.clear();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });

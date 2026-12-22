@@ -189,10 +189,23 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
     return pk;
   }
 
-  async function run(role, fn) {
+  /** What run() should send back. */
+  const answer = (status, body, headers) => ({ status, body, headers });
+
+  /**
+   * Do one request in one transaction and send its answer. Like the real PostgREST, the answer goes out only after
+   * the COMMIT: sent any earlier, the caller's next query (on another connection) may not see what was just saved.
+   */
+  async function run(req, res, role, fn) {
+    const { status, body, headers } = await transaction(req.headers["x-test-now"], role, fn);
+    sendRaw(res, status, body, headers);
+  }
+
+  async function transaction(testNow, role, fn) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      if (testNow) await client.query("select set_config('testclock.at', $1, true)", [testNow]); // see testdb.mjs
       await client.query(`SET LOCAL ROLE ${role}`);
       await client.query("SET LOCAL statement_timeout = '8s'");
       const out = await fn(client);
@@ -258,7 +271,7 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
 
     if (isRpc) {
       const args = method === "GET" ? Object.fromEntries(url.searchParams) : (await readBody(req)) ?? {};
-      return run(role, async (c) => {
+      return run(req, res, role, async (c) => {
         const fn = await c.query(
           `select p.proretset, t.typtype, t.typname from pg_proc p join pg_type t on t.oid = p.prorettype
            where p.proname = $1 and p.pronamespace = 'public'::regnamespace`,
@@ -283,14 +296,14 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
           if (arr.length !== 1) throw new HttpError(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${arr.length} rows`, hint: null });
           body = JSON.stringify(arr[0]);
         }
-        return sendRaw(res, 200, body);
+        return answer(200, body);
       });
     }
 
     const table = q(name);
 
     if (method === "GET" || method === "HEAD") {
-      return run(role, async (c) => {
+      return run(req, res, role, async (c) => {
         const params = [];
         const where = whereSql(url, params);
         const sql = `select coalesce(json_agg(_x), '[]'::json)::text as body, count(*)::int as n from (select ${selectList(url)} from public.${table} ${where} ${orderSql(url)} ${limitSql(url)}) _x`;
@@ -310,7 +323,7 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
           if (n !== 1) throw new HttpError(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${n} rows`, hint: null });
           body = JSON.stringify(JSON.parse(body)[0]);
         }
-        return sendRaw(res, 200, method === "HEAD" ? "" : body, headers);
+        return answer(200, method === "HEAD" ? "" : body, headers);
       });
     }
 
@@ -320,13 +333,13 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
         .query(`with _m as (${inner} returning *) select coalesce(json_agg(_x), '[]'::json)::text as body, count(*)::int as n from (select ${selectList(url)} from _m) _x`, params)
         .then((r) => {
           const n = r.rows[0].n;
-          if (!returnRep) return sendRaw(res, status === 201 ? 201 : 204, "", { "Content-Range": `*/${n}` });
+          if (!returnRep) return answer(status === 201 ? 201 : 204, "", { "Content-Range": `*/${n}` });
           let body = r.rows[0].body;
           if (wantObject) {
             if (n !== 1) throw new HttpError(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${n} rows`, hint: null });
             body = JSON.stringify(JSON.parse(body)[0]);
           }
-          return sendRaw(res, status, body, { "Content-Range": `*/${n}` });
+          return answer(status, body, { "Content-Range": `*/${n}` });
         });
 
     if (method === "POST") {
@@ -334,7 +347,7 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
       const rows = Array.isArray(body) ? body : body && typeof body === "object" ? [body] : null;
       if (!rows) throw new HttpError(400, { code: "PGRST102", message: "Empty or invalid json", details: null, hint: null });
       const cols = url.searchParams.get("columns")?.split(",").map((c) => c.trim().replace(/^"(.*)"$/, "$1")) ?? [...new Set(rows.flatMap((r) => Object.keys(r)))];
-      return run(role, async (c) => {
+      return run(req, res, role, async (c) => {
         const params = [];
         const missingDefault = pref.missing === "default";
         const values = rows
@@ -365,20 +378,20 @@ export function createFakePostgrest({ pool, serviceKey, anonKey }) {
     if (method === "PATCH") {
       const body = await readBody(req);
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, { code: "PGRST102", message: "Empty or invalid json", details: null, hint: null });
-      return run(role, async (c) => {
+      return run(req, res, role, async (c) => {
         const params = [];
         const set = Object.entries(body).map(([k, v]) => {
           params.push(toParam(v));
           return `${q(k)} = $${params.length}`;
         });
-        if (!set.length) return sendRaw(res, 204, "");
+        if (!set.length) return answer(204, "");
         const where = whereSql(url, params);
         return wrap(`update public.${table} set ${set.join(", ")} ${where}`, params, c, 200);
       });
     }
 
     if (method === "DELETE") {
-      return run(role, async (c) => {
+      return run(req, res, role, async (c) => {
         const params = [];
         const where = whereSql(url, params);
         return wrap(`delete from public.${table} ${where}`, params, c, 200);
