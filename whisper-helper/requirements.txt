@@ -1,0 +1,3 @@
+faster-whisper>=1.1.0,<1.3
+# PyAV 17+ removed an option faster-whisper 1.2 still uses ("metadata_errors"), so keep it below 17.
+av>=11,<17

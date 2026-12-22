@@ -1,0 +1,53 @@
+# ── Private notes (never committed) ──
+.private/
+
+# ── Secrets ──
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+.vercel/
+
+# ── Dependencies and build output ──
+node_modules/
+.next/
+.next-e2e/
+.next-e2e-dev/
+out/
+*.tsbuildinfo
+__pycache__/
+
+# ── Tests ──
+.testdb/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# ── Local backups (CSV exports) ──
+backups/
+
+# ── Logs and OS files ──
+*.log
+.DS_Store
+
+# ── Voice-note helper: local settings, notes and models ──
+whisper-helper/.venv/
+whisper-helper/.env
+whisper-helper/inbox/
+whisper-helper/done/
+whisper-helper/failed/
+whisper-helper/logs/
+whisper-helper/models/
+whisper-helper/glossary.txt
+
+# ── Audio ──
+*.opus
+*.ogg
+*.m4a
+*.mp3
+*.wav
+*.aac

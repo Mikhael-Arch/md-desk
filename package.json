@@ -1,0 +1,46 @@
+{
+  "name": "md-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A phone-first daily plan, decisions and follow-up app for an executive and their assistants.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "postinstall": "node scripts/fix-react-hydration.mjs",
+    "vapid": "web-push generate-vapid-keys",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "web-push": "3.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/web-push": "3.6.4",
+    "embedded-postgres": "17.12.0-beta.19",
+    "node-ical": "0.27.7",
+    "pg": "8.23.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.35"
+    }
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

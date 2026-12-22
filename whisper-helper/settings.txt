@@ -1,0 +1,22 @@
+# Whisper helper settings. Edit, save, then restart the helper.
+
+# Speech model. Bigger = more accurate but slower on a laptop CPU:
+#   small           ~460 MB download. About 1 to 2 x the length of the note to transcribe. Start here.
+#   medium          ~1.5 GB. Noticeably better with accents and names. About 3 to 5 x the length of the note.
+#   large-v3-turbo  ~1.6 GB. Best accuracy, close to medium speed. Needs 8 GB+ RAM.
+# Example: a 2-minute note takes roughly 2 to 4 min on small, 6 to 10 min on medium (older laptops are slower).
+MODEL=small
+
+# Language of the voice notes. "en" works best for Nigerian English and most Pidgin.
+# Use "auto" to let Whisper guess (slower, and it sometimes guesses wrong for Pidgin).
+LANGUAGE=en
+
+# How often to look in the inbox folder (seconds).
+CHECK_EVERY_SECONDS=5
+
+# Optional: suggested items from a free model that runs on this laptop (Ollama). Leave blank to keep this OFF.
+# The instructions it gets are in suggestion_template.txt.
+# To turn it on: install Ollama from ollama.com, run `ollama pull llama3.2:3b`, then set:
+#   OLLAMA_MODEL=llama3.2:3b
+OLLAMA_MODEL=
+OLLAMA_URL=http://localhost:11434

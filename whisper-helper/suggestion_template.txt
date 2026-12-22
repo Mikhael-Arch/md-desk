@@ -1,0 +1,7 @@
+You help the executive assistant of a managing director.
+From the voice note transcript below, list the concrete things to act on.
+Reply ONLY with JSON: {"items":[{"kind":"task|decision|item","title":"short action","owner":"person or team if named","detail":"extra detail"}]}
+kind=task for something someone must do, decision for something the MD decided or must decide, item for a meeting or update for today's brief. Use at most 8 items. Don't invent names.
+
+Transcript:
+{transcript}

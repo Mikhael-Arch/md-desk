@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E1A33">
+<title>MD Desk · Available when you're online</title>
+<script>
+  // Same Appearance setting as the app (More › Appearance, saved on this phone).
+  try { var t = localStorage.getItem("md-appearance"); if (t === "light" || t === "night") document.documentElement.dataset.theme = t === "night" ? "dark" : "light"; } catch (e) {}
+</script>
+<style>
+  /* The token values from app/theme.css (tests/unit/theme.test.ts checks they match). */
+  :root {
+    --navy: #0E1A33; --bg: #F2F3F6; --surface: #FFFFFF; --line-strong: #C9CED8; --text: #0E1A33; --text-2: #646B78;
+    --on-navy: #FFFFFF; --on-navy-2: #AEB7CB; --brass-soft: #D9C08A; --primary-bg: #0E1A33; --primary-text: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B1220; --surface: #141D30; --line-strong: #33415F; --text: #EEF0F5; --text-2: #9AA3B5;
+      --primary-bg: #EEF0F5; --primary-text: #0E1A33;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1220; --surface: #141D30; --line-strong: #33415F; --text: #EEF0F5; --text-2: #9AA3B5;
+    --primary-bg: #EEF0F5; --primary-text: #0E1A33;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+  header { background: var(--navy); color: var(--on-navy); padding: calc(env(safe-area-inset-top) + 1.5rem) 1.25rem 1.25rem; }
+  header .date { margin: 0; color: var(--on-navy-2); font-size: 0.8125rem; }
+  header h1 { margin: 0.25rem 0 0; font-size: 1.25rem; font-weight: 600; }
+  header .sum { margin: 0.25rem 0 0; color: var(--brass-soft); font-size: 0.9375rem; display: flex; gap: 0.5rem; align-items: center; }
+  header svg { width: 1.125rem; height: 1.125rem; flex: none; }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.25rem; }
+  p { color: var(--text-2); line-height: 1.5; font-size: 0.9375rem; margin: 0; }
+  .btns { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
+  a, button { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: 0.75rem; font: inherit; font-size: 1.0625rem; font-weight: 600; border: 0; padding: 0.5rem 1rem; text-decoration: none; cursor: pointer; }
+  .main { background: var(--primary-bg); color: var(--primary-text); }
+  .ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); }
+</style>
+</head>
+<body>
+<header>
+  <p class="date">MD Desk</p>
+  <h1 id="title">Available when you're online</h1>
+  <p class="sum">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18h.01"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></svg>
+    No internet connection
+  </p>
+</header>
+<main>
+  <p id="why">This screen needs an internet connection. Everything else in MD Desk still works: your plan, follow-ups and changes are saved on this phone and sent when you're back online.</p>
+  <div class="btns">
+    <a class="main" href="/" id="home">Open my plan</a>
+    <button class="ghost" type="button" onclick="location.reload()">Try again</button>
+    <button class="ghost" type="button" onclick="history.length > 1 ? history.back() : (location.href = '/')">Go back</button>
+  </div>
+</main>
+<script>
+  (function () {
+    var p = location.pathname;
+    var why = document.getElementById("why");
+    var title = document.getElementById("title");
+    if (p.indexOf("/login") === 0) {
+      title.textContent = "Sign in when you're online";
+      why.textContent = "Signing in needs an internet connection the first time on each phone. After that, MD Desk opens and works without internet.";
+      document.getElementById("home").style.display = "none";
+    } else if (p.indexOf("/ea/access") === 0) {
+      why.textContent = "Manage access (passcodes and signed-in phones) needs an internet connection, so nothing about who can sign in is ever stored on a phone.";
+    } else if (p.indexOf("/ea/backup") === 0) {
+      why.textContent = "Backup downloads your data from the server, so it needs an internet connection.";
+    } else if (p.indexOf("/ea/status") === 0) {
+      why.textContent = "System status checks the server, so it needs an internet connection.";
+    } else if (p.indexOf("/ea/week") === 0) {
+      why.textContent = "The weekly view hasn't been saved on this phone yet. Open it once while you're online and it will be available offline after that.";
+    } else if (p.indexOf("/past") >= 0 || p.indexOf("/history") >= 0) {
+      why.textContent = "The last 30 days are kept on this phone. This day is older (or hasn't been saved yet), so it needs an internet connection.";
+    }
+  })();
+</script>
+</body>
+</html>

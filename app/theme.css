@@ -1,0 +1,201 @@
+/*
+ * MD Desk design tokens: "Midnight and brass".
+ * Every colour, size, space, radius and timing used anywhere in the app lives here, and only here.
+ * app/globals.css uses them through var(--…); tests/unit/theme.test.ts checks that nothing else hard-codes
+ * a colour or size, that both modes pass WCAG AA contrast, and that the two Night blocks below stay identical.
+ *
+ * Night mode applies when the phone is in dark mode, unless the person picked Light in Appearance
+ * (html[data-theme="light"]); picking Night sets html[data-theme="dark"] (see components/Appearance.tsx).
+ *
+ * To change a colour: change it here (and in BOTH Night blocks if it is a Night value), then run `npm test`.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --navy: #0E1A33;
+  --navy-2: #1B2A4A;
+  --brass: #B8892B;
+  --brass-text: #8C6A1E;
+  --brass-soft: #D9C08A;
+
+  /* Surfaces and lines */
+  --bg: #F2F3F6;
+  --surface: #FFFFFF;
+  --line: #E1E4EA;
+  --line-strong: #C9CED8;
+
+  /* Text */
+  --text: #0E1A33;
+  --text-2: #646B78;
+  --text-3: #686E7A; /* spec #8A909C: darkened to pass 4.5:1 (inactive tab labels are 11px text) */
+  --on-navy: #FFFFFF;
+  --on-navy-2: #AEB7CB;
+
+  /* Status */
+  --ok: #2A7454; /* spec #2E7D5B: darkened to pass 4.5:1 on its 12% pill tint */
+  --discuss: #A44E1E; /* spec #C0612B: darkened to pass 4.5:1 on white and on its tint */
+  --delegate: #5B6577;
+  --danger: #B42318;
+
+  /* Roles (what the components use) */
+  --header-bg: var(--navy);
+  --header-line: var(--navy);
+  --primary-bg: var(--navy);
+  --primary-bg-pressed: var(--navy-2);
+  --primary-text: var(--on-navy);
+  --tab-active: var(--navy);
+  --segment-track: #EBEDF1; /* #E4E6EB gave the grey labels only 4.29:1 */
+  --segment-on: var(--surface);
+  --segment-on-text: var(--navy);
+  --toast-bg: var(--navy);
+  --toast-text: var(--on-navy);
+  --overlay: rgba(14, 26, 51, 0.45);
+  --sheet-shadow: 0 -8px 28px rgba(14, 26, 51, 0.18);
+  --pressed-tint: rgba(14, 26, 51, 0.06);
+  --skeleton-a: #E4E6EB;
+  --skeleton-b: #EEF0F3;
+
+  /* Spacing: 8-point grid */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --row-px: 14px;
+
+  /* Radius */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  /* Type (rem, so the phone's text size setting scales everything) */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --fs-greet: 1.5rem; /* 24: the MD's greeting */
+  --fs-greet-ea: 1.25rem; /* 20: the EA's greeting, sub-screen titles */
+  --fs-title: 1.0625rem; /* 17: decision titles, sheet titles */
+  --fs-body: 0.9375rem; /* 15 */
+  --fs-input: 1rem; /* 16: inputs (iPhone zooms in on anything smaller) */
+  --fs-2: 0.8125rem; /* 13: secondary */
+  --fs-meta: 0.75rem; /* 12: section labels, meta */
+  --fs-tab: 0.6875rem; /* 11: tab labels only */
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --lh: 1.4;
+  --lh-tight: 1.2;
+
+  /* Sizes */
+  --tap: 44px;
+  --tap-lg: 48px;
+  --add-btn: 36px;
+  --icon: 20px;
+  --icon-sm: 18px;
+  --icon-xs: 16px;
+  --check: 22px;
+  --time-col: 44px;
+  --nav-h: 56px;
+  --page-w: 720px;
+  --narrow-w: 420px;
+  --sheet-max-h: 92vh;
+  --stack-max-h: 60vh;
+  --handle-w: 36px;
+  --handle-h: 5px;
+  --badge: 18px;
+  --hairline: 0.5px;
+  --border: 1px;
+  --focus-w: 2px;
+  --logo: 64px;
+  --textarea-h: 88px;
+  --textarea-tall: 340px;
+  --bleed: 100vmax;
+  --skel-line: 12px;
+  --skel-title: 24px;
+  --spinner: 16px;
+
+  /* Motion */
+  --dur: 180ms;
+  --ease: ease-out;
+  --press-scale: 0.98;
+
+  /* Safe areas (notch, home bar) */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* The bottom tab bar as tall as it really is, home-bar area included. BottomNav measures it into --nav-measured
+     (it can grow past --nav-h, e.g. with larger text); before that, the bar's own size. */
+  --tabbar-h: var(--nav-measured, calc(var(--nav-h) + var(--safe-b)));
+}
+
+/* Night: automatic (phone in dark mode) unless Light was picked. Keep identical to the block after it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B1220;
+    --surface: #141D30;
+    --line: #22304D;
+    --line-strong: #33415F;
+    --text: #EEF0F5;
+    --text-2: #9AA3B5;
+    --text-3: #828BA3; /* spec #6F7891: lightened to pass 4.5:1 */
+    --brass: #D4A548;
+    --brass-text: #D4A548;
+    --ok: #4CAF85;
+    --discuss: #E08350;
+    --delegate: #8A96AD;
+    --danger: #F0675A;
+    --header-bg: #0E1A33;
+    --header-line: #22304D;
+    --primary-bg: #EEF0F5;
+    --primary-bg-pressed: #D5D9E3;
+    --primary-text: #0E1A33;
+    --tab-active: #D4A548;
+    --segment-track: #0B1220;
+    --segment-on: #33415F;
+    --segment-on-text: #EEF0F5;
+    --toast-bg: #EEF0F5;
+    --toast-text: #0E1A33;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --sheet-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+    --pressed-tint: rgba(238, 240, 245, 0.08);
+    --skeleton-a: #1B263D;
+    --skeleton-b: #22304D;
+  }
+}
+
+/* Night: picked by hand in Appearance. Keep identical to the block before it. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --surface: #141D30;
+  --line: #22304D;
+  --line-strong: #33415F;
+  --text: #EEF0F5;
+  --text-2: #9AA3B5;
+  --text-3: #828BA3; /* spec #6F7891: lightened to pass 4.5:1 */
+  --brass: #D4A548;
+  --brass-text: #D4A548;
+  --ok: #4CAF85;
+  --discuss: #E08350;
+  --delegate: #8A96AD;
+  --danger: #F0675A;
+  --header-bg: #0E1A33;
+  --header-line: #22304D;
+  --primary-bg: #EEF0F5;
+  --primary-bg-pressed: #D5D9E3;
+  --primary-text: #0E1A33;
+  --tab-active: #D4A548;
+  --segment-track: #0B1220;
+  --segment-on: #33415F;
+  --segment-on-text: #EEF0F5;
+  --toast-bg: #EEF0F5;
+  --toast-text: #0E1A33;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --sheet-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+  --pressed-tint: rgba(238, 240, 245, 0.08);
+  --skeleton-a: #1B263D;
+  --skeleton-b: #22304D;
+}

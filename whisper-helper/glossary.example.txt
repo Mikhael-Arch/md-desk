@@ -1,0 +1,13 @@
+# Names the speech model should expect, one per line. Lines starting with # are ignored.
+# Copy this file to glossary.txt and replace the examples with your own staff names, branches, partners,
+# suppliers and products (about 60 entries at most). Spell each one exactly how you want it to appear.
+# glossary.txt stays on your laptop: it is never committed.
+
+Northwind Foods
+Central branch
+Harbour branch
+A. Bello
+C. Okafor
+MD
+EA
+HR
